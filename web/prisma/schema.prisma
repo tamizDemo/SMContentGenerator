@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScheduledStatus {
+  PENDING
+  POSTED
+  FAILED
+}
+
+model User {
+  id             String           @id @default(uuid())
+  email          String?          @unique
+  name           String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  generatedPosts GeneratedPost[]
+  scheduledPosts ScheduledPost[]
+}
+
+model GeneratedPost {
+  id               String           @id @default(uuid())
+  createdAt        DateTime         @default(now())
+  topic            String
+  tone             String?
+  targetAudience   String?
+  length           String?
+  ideas            Json
+  hashtags         Json
+  imageSuggestions Json
+  userId           String?
+  user             User?            @relation(fields: [userId], references: [id])
+  scheduledPosts   ScheduledPost[]
+  carouselDrafts   CarouselDraft[]
+
+  @@index([createdAt])
+}
+
+model ScheduledPost {
+  id               String           @id @default(uuid())
+  generatedPostId  String
+  ideaIndex        Int
+  scheduledTime    DateTime
+  platform         String           @default("linkedin")
+  status           ScheduledStatus  @default(PENDING)
+  platformPostId   String?
+  errorMessage     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  userId           String?
+  user             User?            @relation(fields: [userId], references: [id])
+  generatedPost    GeneratedPost    @relation(fields: [generatedPostId], references: [id])
+
+  @@index([scheduledTime, status])
+}
+
+model CarouselTemplate {
+  id          String          @id @default(uuid())
+  name        String
+  description String?
+  schema      Json
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  drafts      CarouselDraft[]
+}
+
+model CarouselDraft {
+  id              String          @id @default(uuid())
+  content         Json
+  generatedPostId String
+  templateId      String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  generatedPost   GeneratedPost   @relation(fields: [generatedPostId], references: [id])
+  template        CarouselTemplate @relation(fields: [templateId], references: [id])
+
+  @@index([createdAt])
+}
